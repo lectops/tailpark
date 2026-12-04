@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.tailscale.ipn.R
 import com.tailscale.ipn.byd.BydDiagnosticTimeline
 import com.tailscale.ipn.byd.BydDiagnostics
+import com.tailscale.ipn.ui.components.ListItemText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,7 +87,7 @@ fun BydDiagnosticsSettings(startupSummary: Boolean = false) {
       !startupSummary ||
           report?.events?.let { BydDiagnosticTimeline.hasPreviousObservations(it) } == true
   ) {
-    Setting.Text(
+    ListItemText(
         R.string.byd_diagnostics_title,
         subtitle =
             if (startupSummary) BydDiagnosticTimeline.summary(report?.events ?: emptyList())

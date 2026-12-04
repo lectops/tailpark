@@ -17,8 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.tailscale.ipn.R
+import com.tailscale.ipn.ui.components.ListItemSwitch
+import com.tailscale.ipn.ui.components.ListItemText
 import com.tailscale.ipn.ui.util.Lists
-import com.tailscale.ipn.ui.view.Setting
 
 @Composable
 fun UpdateSettings() {
@@ -26,9 +27,9 @@ fun UpdateSettings() {
   val state by UpdateManager.state.collectAsState()
   var show by remember { mutableStateOf(false) }
   Lists.SectionDivider()
-  Setting.Text(R.string.tailpark_updates, subtitle = state.message, onClick = { show = true })
+  ListItemText(R.string.tailpark_updates, subtitle = state.message, onClick = { show = true })
   Lists.ItemDivider()
-  Setting.Switch(
+  ListItemSwitch(
       R.string.tailpark_auto_update,
       subtitle =
           "Download and try installing stable updates only with fresh ACC-off and screen-off readings. Android may require confirmation. Updates briefly interrupt connectivity.",

@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.tailscale.ipn.App
 import com.tailscale.ipn.byd.BydPreferences
+import com.tailscale.ipn.ui.components.ListItemSwitch
+import com.tailscale.ipn.ui.components.ListItemText
 import com.tailscale.ipn.ui.util.Lists
 
 @Composable
@@ -26,7 +28,7 @@ fun BydIdleSettings(enabled: Boolean) {
   val status by BydPreferences.idleStatus.collectAsState()
   var choose by remember { mutableStateOf(false) }
   Lists.ItemDivider()
-  Setting.Text(
+  ListItemText(
       title = "Let the car sleep after inactivity",
       subtitle =
           if (minutes == 0) "Never · parked access has no timeout"
@@ -36,7 +38,7 @@ fun BydIdleSettings(enabled: Boolean) {
   )
   if (minutes > 0) {
     Lists.ItemDivider()
-    Setting.Switch(
+    ListItemSwitch(
         title = "Keep awake for this session",
         subtitle =
             "For quiet sessions and slow transfers. Clears when driving resumes; remote wake after sleep is not guaranteed.",
