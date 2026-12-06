@@ -5,12 +5,29 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 from release_config import ROOT, configuration, release_name
 
 
 def run(*args):
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+
+
+def report_merge_failure(tag, error):
+    """Show why the upstream merge stopped; check_output keeps git's stdout from the log."""
+    print(error.output, end="")
+    conflicts = subprocess.run(
+        ["git", "diff", "--name-only", "--diff-filter=U"],
+        cwd=ROOT, text=True, capture_output=True).stdout.split()
+    for path in conflicts:
+        print(f"::error file={path}::Merge conflict with upstream {tag}")
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as stream:
+            stream.write(f"### Upstream merge of `{tag}` needs a human\n\n")
+            stream.write("".join(f"- `{path}`\n" for path in conflicts) or "No conflicted paths; see the log.\n")
+    print(f"Upstream merge of {tag} failed; resolve it by hand.", file=sys.stderr)
 
 
 def version_tuple(value):
@@ -45,7 +62,11 @@ def main():
         tag = latest["tag_name"]
         run("git", "fetch", "https://github.com/tailscale/tailscale-android.git", "tag", tag)
         # Merge all upstream changes. Conflicts stop the run for a human to resolve.
-        run("git", "merge", "--no-commit", "--no-ff", tag)
+        try:
+            run("git", "merge", "--no-commit", "--no-ff", tag)
+        except subprocess.CalledProcessError as error:
+            report_merge_failure(tag, error)
+            raise SystemExit(1)
         for filename in ("docs/INSTALL.md",):
             path = ROOT / filename
             path.write_text(path.read_text().replace(current["UPSTREAM_VERSION"], version))
