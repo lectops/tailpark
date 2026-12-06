@@ -140,13 +140,19 @@ func pollUI(t *testing.T, adb adbRunner, what string, step func(uiScreen) bool) 
 	deadline := time.Now().Add(*waitTimeout)
 	var last uiScreen
 	var lastErr error
+	bydConfirm := bydStartupConfirmText(t)
 	for time.Now().Before(deadline) {
 		s, err := dumpUI(adb)
 		if err != nil {
 			lastErr = err
 		} else {
 			last = s
-			if step(s) {
+			// Tailpark asks about BYD auto-start each time it resumes while
+			// logged in. It is not part of upstream's flows; answer and move on.
+			if n, ok := s.find(withText(bydConfirm)); ok && s.pkg() == androidPackage {
+				t.Logf("dismissing the BYD startup prompt")
+				tap(t, adb, n)
+			} else if step(s) {
 				return s
 			}
 		}
