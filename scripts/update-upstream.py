@@ -16,7 +16,7 @@ def run(*args):
 
 def report_merge_failure(tag, error):
     """Show why the upstream merge stopped; check_output keeps git's stdout from the log."""
-    print(error.output, end="")
+    print(error.output or "", end="")
     conflicts = subprocess.run(
         ["git", "diff", "--name-only", "--diff-filter=U"],
         cwd=ROOT, text=True, capture_output=True).stdout.split()
@@ -66,7 +66,7 @@ def main():
             run("git", "merge", "--no-commit", "--no-ff", tag)
         except subprocess.CalledProcessError as error:
             report_merge_failure(tag, error)
-            raise SystemExit(1)
+            raise
         for filename in ("docs/INSTALL.md",):
             path = ROOT / filename
             path.write_text(path.read_text().replace(current["UPSTREAM_VERSION"], version))
