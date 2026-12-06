@@ -48,10 +48,13 @@ var (
 )
 
 const (
-	androidPackage    = "com.tailscale.ipn"
+	// Tailpark ships under its own applicationId; app classes keep the
+	// com.tailscale.ipn namespace.
+	androidPackage    = "dev.tailpark.byd"
+	classPackage      = "com.tailscale.ipn"
 	probePackage      = "com.tailscale.ipn.integrationprobe"
 	probeReceiver     = probePackage + "/.NetprobeReceiver"
-	loginAction       = "com.tailscale.ipn.integration.LOGIN"
+	loginAction       = androidPackage + ".integration.LOGIN"
 	authKey           = "tskey-integration-android"
 	debugKeystorePass = "android"
 	wantBody          = "hello-from-tsnet-android-integration"
@@ -153,7 +156,7 @@ func (e *androidEnv) loginWithDebugBroadcast(t *testing.T) {
 	e.adb.run(t,
 		"shell", "am", "broadcast",
 		"-a", loginAction,
-		"-n", androidPackage+"/.IPNReceiver",
+		"-n", androidPackage+"/"+classPackage+".IPNReceiver",
 		"--include-stopped-packages",
 		"--es", "control_url", e.controlURL,
 		"--es", "auth_key", authKey,

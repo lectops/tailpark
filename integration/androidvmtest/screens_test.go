@@ -53,12 +53,20 @@ func disableBrowser(t *testing.T, e *androidEnv) {
 
 func launchApp(t *testing.T, e *androidEnv) {
 	t.Helper()
-	e.adb.run(t, "shell", "am", "start", "-W", "-n", androidPackage+"/.MainActivity")
+	e.adb.run(t, "shell", "am", "start", "-W", "-n", androidPackage+"/"+classPackage+".MainActivity")
 }
 
-func dismissForeignApp(t *testing.T, e *androidEnv, pkg string) {
+func dismissForeignApp(t *testing.T, e *androidEnv, s uiScreen) {
 	t.Helper()
+	pkg := s.pkg()
 	if pkg == vpnDialogsPackage || strings.HasSuffix(pkg, ".permissioncontroller") {
+		return
+	}
+	// A slow emulator can raise "System UI isn't responding" right after boot.
+	// BACK does not dismiss ANR dialogs, so choose Wait and let it recover.
+	if n, ok := s.find(withResourceIDSuffix("android:id/aerr_wait")); ok {
+		t.Logf("dismissing ANR dialog in front of %s", androidPackage)
+		tap(t, e.adb, n)
 		return
 	}
 	t.Logf("%s is in front of %s, pressing BACK", pkg, androidPackage)
@@ -71,7 +79,7 @@ func waitForAppNode(t *testing.T, e *androidEnv, what string, match func(uiNode)
 	var found uiNode
 	pollUI(t, e.adb, what, func(s uiScreen) bool {
 		if s.pkg() != androidPackage {
-			dismissForeignApp(t, e, s.pkg())
+			dismissForeignApp(t, e, s)
 			return false
 		}
 		n, ok := s.find(match)
@@ -96,7 +104,7 @@ func completeFirstRun(t *testing.T, e *androidEnv) {
 			return false
 		}
 		if s.pkg() != androidPackage {
-			dismissForeignApp(t, e, s.pkg())
+			dismissForeignApp(t, e, s)
 			return false
 		}
 		if n, ok := s.find(withText(getStarted)); ok && !tappedGetStarted {
@@ -157,7 +165,7 @@ func waitForConnected(t *testing.T, e *androidEnv) {
 	connected := appString(t, strConnected)
 	pollUI(t, e.adb, "the VPN switch on with the Connected status", func(s uiScreen) bool {
 		if s.pkg() != androidPackage {
-			dismissForeignApp(t, e, s.pkg())
+			dismissForeignApp(t, e, s)
 			return false
 		}
 		return s.has(withText(connected)) && s.has(isCheckedSwitch)
@@ -170,6 +178,6 @@ func checkSettingsShowServer(t *testing.T, e *androidEnv) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.adb.run(t, "shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", settingsDeepLink, "-n", androidPackage+"/.MainActivity")
+	e.adb.run(t, "shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", settingsDeepLink, "-n", androidPackage+"/"+classPackage+".MainActivity")
 	waitForAppNode(t, e, "the account row showing "+u.Hostname(), withText(u.Hostname()))
 }

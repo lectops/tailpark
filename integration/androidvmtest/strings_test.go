@@ -77,7 +77,27 @@ func appString(t *testing.T, name string) string {
 	return s
 }
 
+// bydStartupConfirmText is the button that dismisses Tailpark's BYD startup prompt.
+func bydStartupConfirmText(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(repoRoot(t), "android", "src", "main", "res", "values", "byd.xml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := parseAppStrings(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := m["byd_startup_confirm_off"]
+	if !ok || s == "" {
+		t.Fatalf("string resource %q not found in %s", "byd_startup_confirm_off", path)
+	}
+	return s
+}
+
 func TestAppStrings(t *testing.T) {
+	bydStartupConfirmText(t)
 	for _, name := range smokeStrings {
 		if s := appString(t, name); strings.TrimSpace(s) != s || strings.Contains(s, "\n") {
 			t.Errorf("string %q must be a single line without surrounding whitespace to match on screen: %q", name, s)
