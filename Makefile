@@ -158,7 +158,7 @@ apk: $(DEBUG_APK)
 tailscale-debug: $(DEBUG_APK)
 
 $(DEBUG_APK): libtailscale debug-symbols version gradle-dependencies build-unstripped-aar
-	(cd android && ./gradlew test assembleDebug)
+	(cd android && ../scripts/gradlew-retry.sh test assembleDebug)
 	install -C android/build/outputs/apk/debug/android-debug.apk $@
 
 # Builds the release AAB and signs it (phone/tablet/chromeOS variant)
@@ -177,7 +177,7 @@ gradle-dependencies: $(shell find android -type f -not -path "android/build/*" -
 
 $(RELEASE_AAB): version gradle-dependencies
 	@echo "Building release AAB"
-	(cd android && ./gradlew test bundleRelease -PVERSION_CODE_BASE=$(VERSION_CODE_BASE))
+	(cd android && ../scripts/gradlew-retry.sh test bundleRelease -PVERSION_CODE_BASE=$(VERSION_CODE_BASE))
 	install -C ./android/build/outputs/bundle/release/android-release.aab $@
 
 # PLATFORM=tv signals to Gradle that we should build for AndroidTV. Gradle
@@ -185,11 +185,11 @@ $(RELEASE_AAB): version gradle-dependencies
 # builds use ...0 and TV builds use ...1.
 $(RELEASE_TV_AAB): version gradle-dependencies
 	@echo "Building TV release AAB"
-	(cd android && ./gradlew test bundleRelease -PVERSION_CODE_BASE=$(VERSION_CODE_BASE) -PPLATFORM=tv)
+	(cd android && ../scripts/gradlew-retry.sh test bundleRelease -PVERSION_CODE_BASE=$(VERSION_CODE_BASE) -PPLATFORM=tv)
 	install -C ./android/build/outputs/bundle/release/android-release.aab $@
 
 tailscale-test.apk: version gradle-dependencies
-	(cd android && ./gradlew assembleDebugAndroidTest)
+	(cd android && ../scripts/gradlew-retry.sh assembleDebugAndroidTest)
 	install -C ./android/build/outputs/apk/androidTest/debug/android-debug-androidTest.apk $@
 
 # Command that (re)generates tailscale.version from the current git HEAD and
@@ -376,19 +376,19 @@ checkandroidsdk: ## Check that Android SDK is installed
 
 .PHONY: test
 test: gradle-dependencies ## Run the Android tests
-	(cd android && ./gradlew test)
+	(cd android && ../scripts/gradlew-retry.sh test)
 
 .PHONY: release-lint
 release-lint: gradle-dependencies ## Run release lint checks
-	(cd android && ./gradlew --no-daemon lintVitalRelease)
+	(cd android && ../scripts/gradlew-retry.sh --no-daemon lintVitalRelease)
 
 .PHONY: fmt
 fmt: gradle-dependencies ## Format the Android code
-	(cd android && ./gradlew ktfmtFormat)
+	(cd android && ../scripts/gradlew-retry.sh ktfmtFormat)
 
 .PHONY: fmt-check
 fmt-check: gradle-dependencies ## Check the Android code is formatted
-	(cd android && ./gradlew ktfmtCheck)
+	(cd android && ../scripts/gradlew-retry.sh ktfmtCheck)
 
 .PHONY: emulator
 emulator: ## Start an android emulator instance

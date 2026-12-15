@@ -12,6 +12,7 @@ import (
 
 const (
 	vpnDialogsPackage = "com.android.vpndialogs"
+	systemUIPackage   = "com.android.systemui"
 	chromePackage     = "com.android.chrome"
 	settingsDesc      = "Open settings"
 	accountsMenuDesc  = "menu"

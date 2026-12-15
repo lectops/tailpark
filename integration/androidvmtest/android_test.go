@@ -138,6 +138,7 @@ func newAndroidEnv(t *testing.T) *androidEnv {
 
 	adb := adbRunner{path: *adbPath, serial: *adbSerial}
 	adb.run(t, "wait-for-device")
+	ensureHostRoute(t, adb, *emulatorHost)
 	adb.run(t, "install", "-r", "-t", *apkPath)
 	probePath := buildAndroidProbe(t)
 	probeAPKPath := buildProbeAPK(t, probePath)
@@ -145,6 +146,40 @@ func newAndroidEnv(t *testing.T) *androidEnv {
 	t.Cleanup(func() { adb.runAllowError(t, "uninstall", probePackage) })
 	t.Cleanup(func() { adb.runAllowError(t, "shell", "am", "force-stop", androidPackage) })
 	return &androidEnv{adb: adb, control: control, controlURL: controlURL, peerIP: peerIP}
+}
+
+// ensureHostRoute makes sure the emulator's default network can route IPv4
+// to the host. The emulator's Wi-Fi sometimes comes up provisioned from IPv6
+// router advertisements only: wlan0 has 10.0.2.16, but Android's routing
+// table for the network has no IPv4 routes, so every IPv4 connection fails
+// with "network is unreachable" for the rest of the session (smoke runs
+// 49456473761 and 49614135724). Cycling Wi-Fi provisions it again.
+func ensureHostRoute(t *testing.T, adb adbRunner, host string) {
+	t.Helper()
+	routed := func() bool {
+		// Only a missing route matters: ICMP replies are not guaranteed, and a
+		// lost ping still means the packet had somewhere to go.
+		out, _ := adb.runOutputAllowError("shell", "ping", "-c", "1", "-W", "2", host)
+		return !strings.Contains(strings.ToLower(out), "network is unreachable")
+	}
+	for cycle := 0; ; cycle++ {
+		for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(2 * time.Second) {
+			if routed() {
+				if cycle > 0 {
+					t.Logf("emulator Wi-Fi routes IPv4 to %s after %d Wi-Fi restart(s)", host, cycle)
+				}
+				return
+			}
+		}
+		if cycle == 3 {
+			out, _ := adb.runOutputAllowError("shell", "ip addr show wlan0; ip rule; ip route show table all")
+			t.Fatalf("emulator has no IPv4 route to %s after %d Wi-Fi restarts:\n%s", host, cycle, out)
+		}
+		t.Logf("emulator has no IPv4 route to %s; restarting Wi-Fi", host)
+		adb.run(t, "shell", "svc", "wifi", "disable")
+		time.Sleep(3 * time.Second)
+		adb.run(t, "shell", "svc", "wifi", "enable")
+	}
 }
 
 func (e *androidEnv) loginWithDebugBroadcast(t *testing.T) {

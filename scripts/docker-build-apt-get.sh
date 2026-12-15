@@ -8,10 +8,21 @@
 set -x
 set -e
 
-apt-get update
-apt-get -y upgrade
+# Ubuntu mirrors briefly serve indexes that name packages they do not have
+# yet (404 mid-sync). Refresh the index and try again before failing CI.
+retry() {
+	for delay in 20 40; do
+		"$@" && return 0
+		sleep "$delay"
+		apt-get update || true
+	done
+	"$@"
+}
 
-apt-get -y install \
+apt-get update
+retry apt-get -y upgrade
+
+retry apt-get -y install \
         \
 	libstdc++6 \
 	libz1 \
@@ -21,7 +32,7 @@ apt-get -y install \
 	\
 	# end of sort region
 
-apt-get -y --no-install-recommends install \
+retry apt-get -y --no-install-recommends install \
     \
     ca-certificates \
     curl \

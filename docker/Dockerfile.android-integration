@@ -10,8 +10,10 @@ ENV KOTLIN_VERSION=2.2.10
 ENV KOTLIN_HOME=/opt/kotlinc
 ENV PATH=$PATH:/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:/opt/android-sdk/emulator:/opt/kotlinc/bin
 
-RUN apt-get update && \
-    apt-get -y install --no-install-recommends \
+# Retry with a fresh index: Ubuntu mirrors can 404 on packages mid-sync.
+RUN for delay in 20 40 0; do \
+      apt-get update && \
+      apt-get -y install --no-install-recommends \
         ca-certificates \
         curl \
         gcc \
@@ -35,7 +37,10 @@ RUN apt-get update && \
         make \
         tar \
         unzip \
-        zip && \
+        zip && break; \
+      [ "$delay" -gt 0 ] || exit 1; \
+      sleep "$delay"; \
+    done && \
     apt-get -y clean && \
     rm -rf /var/lib/apt/lists/*
 
