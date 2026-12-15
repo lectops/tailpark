@@ -24,7 +24,7 @@ native() {
     make libtailscale
 }
 android() {
-    (cd android && ./gradlew --console=plain ktfmtCheck test lintVitalRelease assembleRelease)
+    (cd android && ../scripts/gradlew-retry.sh --console=plain ktfmtCheck test lintVitalRelease assembleRelease)
 }
 package() {
     APK_NAME=$(python3 scripts/release_config.py)
