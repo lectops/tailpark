@@ -199,6 +199,12 @@ func prepareDeviceForUI(t *testing.T, adb adbRunner) {
 	for _, setting := range []string{"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} {
 		adb.run(t, "shell", "settings", "put", "global", setting, "0")
 	}
+	// When wireless debugging is on, connectivity changes such as the VPN
+	// coming up make System UI ask "Allow wireless debugging on this network?".
+	// That dialog lands in front of the app mid-login and breaks the flow.
+	// The tests reach adbd through the emulator, not over Wi-Fi.
+	t.Logf("adb_wifi_enabled before UI tests: %s", strings.TrimSpace(adb.runOutput(t, "shell", "settings", "get", "global", "adb_wifi_enabled")))
+	adb.run(t, "shell", "settings", "put", "global", "adb_wifi_enabled", "0")
 }
 
 // keepAllRecordings also keeps the videos of passing cases, for use on a dev branch only.
