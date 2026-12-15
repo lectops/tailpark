@@ -152,7 +152,7 @@ func pollUI(t *testing.T, adb adbRunner, what string, step func(uiScreen) bool) 
 			if n, ok := s.find(withText(bydConfirm)); ok && s.pkg() == androidPackage {
 				t.Logf("dismissing the BYD startup prompt")
 				tap(t, adb, n)
-			} else if step(s) {
+			} else if !acceptDebuggingPrompt(t, adb, s) && step(s) {
 				return s
 			}
 		}
@@ -199,12 +199,34 @@ func prepareDeviceForUI(t *testing.T, adb adbRunner) {
 	for _, setting := range []string{"window_animation_scale", "transition_animation_scale", "animator_duration_scale"} {
 		adb.run(t, "shell", "settings", "put", "global", setting, "0")
 	}
-	// When wireless debugging is on, connectivity changes such as the VPN
-	// coming up make System UI ask "Allow wireless debugging on this network?".
-	// That dialog lands in front of the app mid-login and breaks the flow.
-	// The tests reach adbd through the emulator, not over Wi-Fi.
-	t.Logf("adb_wifi_enabled before UI tests: %s", strings.TrimSpace(adb.runOutput(t, "shell", "settings", "get", "global", "adb_wifi_enabled")))
-	adb.run(t, "shell", "settings", "put", "global", "adb_wifi_enabled", "0")
+}
+
+// acceptDebuggingPrompt answers System UI's "Allow wireless debugging on this
+// network?" dialog. Tailpark's BYD helper turns wireless debugging back on
+// (BydAdb.restoreListener) once it holds WRITE_SECURE_SETTINGS, and the
+// emulator's Wi-Fi is not a trusted network, so System UI asks. Pressing BACK
+// cancels it, the helper turns it on again, and the dialog keeps covering the
+// app; allowing it for this network ends the loop.
+func acceptDebuggingPrompt(t *testing.T, adb adbRunner, s uiScreen) bool {
+	t.Helper()
+	if s.pkg() != systemUIPackage {
+		return false
+	}
+	always, ok := s.find(withResourceIDSuffix("android:id/alwaysUse"))
+	if !ok {
+		return false
+	}
+	allow, ok := s.find(withResourceIDSuffix("android:id/button1"))
+	if !ok {
+		return false
+	}
+	if !always.Checked {
+		tap(t, adb, always)
+		return true
+	}
+	t.Logf("allowing System UI's debugging prompt on this network")
+	tap(t, adb, allow)
+	return true
 }
 
 // keepAllRecordings also keeps the videos of passing cases, for use on a dev branch only.
@@ -264,6 +286,8 @@ func logUIDiagnostics(t *testing.T, adb adbRunner, last uiScreen, lastErr error)
 		{"logcat", "-d", "-b", "crash"},
 		{"logcat", "-d", "-b", "system", "-s", "ActivityTaskManager"},
 		{"shell", "dumpsys activity activities | grep -E 'ResumedActivity'"},
+		// "System UI isn't responding" needs the hung threads to explain it.
+		{"shell", "dumpsys dropbox --print system_app_anr | head -n 300"},
 	} {
 		out, err := adb.runOutputAllowError(args...)
 		t.Logf("adb %v (err=%v):\n%s", args, err, out)

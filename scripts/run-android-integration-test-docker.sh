@@ -49,6 +49,8 @@ emulator -avd "${AVD}" \
     -no-audio \
     -no-snapshot \
     -no-boot-anim \
+    -cores "${AVD_CORES:-4}" \
+    -memory "${AVD_MEMORY_MB:-4096}" \
     -gpu swiftshader_indirect \
     -netdelay none \
     -netspeed full &
@@ -62,7 +64,8 @@ trap cleanup EXIT
 
 adb wait-for-device
 
-deadline=$((SECONDS + 180))
+# Slow runners have taken 170s to boot; leave room above that.
+deadline=$((SECONDS + 300))
 while [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]]; do
     if (( SECONDS > deadline )); then
         end_section
