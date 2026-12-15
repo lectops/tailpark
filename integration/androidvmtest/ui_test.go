@@ -292,6 +292,7 @@ func logUIDiagnostics(t *testing.T, adb adbRunner, last uiScreen, lastErr error)
 		{"shell", "dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo\\{' | head -n 20"},
 		{"shell", "ip addr show wlan0; ip route show table all | grep -v '^local\\|^broadcast' | head -n 40; ip rule | head -n 40"},
 		{"shell", "ping -c 1 -W 2 10.0.2.2"},
+		{"shell", "logcat -d | grep -E 'cachedDefaultNetwork=|network is unreachable|ConnectivityService: (NetReassign|LOST|Switching)' | tail -n 80"},
 		{"logcat", "-d", "-s", "ConnectivityService:*", "WifiClientModeImpl:*", "NetworkMonitor:*", "Vpn:*"},
 	} {
 		out, err := adb.runOutputAllowError(args...)
