@@ -288,6 +288,11 @@ func logUIDiagnostics(t *testing.T, adb adbRunner, last uiScreen, lastErr error)
 		{"shell", "dumpsys activity activities | grep -E 'ResumedActivity'"},
 		// "System UI isn't responding" needs the hung threads to explain it.
 		{"shell", "dumpsys dropbox --print system_app_anr | head -n 300"},
+		// "network is unreachable" from the app needs the device's view of its networks.
+		{"shell", "dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo\\{' | head -n 20"},
+		{"shell", "ip addr show wlan0; ip route show table all | grep -v '^local\\|^broadcast' | head -n 40; ip rule | head -n 40"},
+		{"shell", "ping -c 1 -W 2 10.0.2.2"},
+		{"logcat", "-d", "-s", "ConnectivityService:*", "WifiClientModeImpl:*", "NetworkMonitor:*", "Vpn:*"},
 	} {
 		out, err := adb.runOutputAllowError(args...)
 		t.Logf("adb %v (err=%v):\n%s", args, err, out)
