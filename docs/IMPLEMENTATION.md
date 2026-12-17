@@ -1,10 +1,10 @@
 # Tailpark implementation
 
-Tailpark combines the complete Tailscale 1.106.5 Android client with a controller for parked connectivity. A supervised helper keeps Android awake while the display stays dark and recovers the VPN when BYD kills ordinary app processes.
+Tailpark combines the complete Tailscale 1.106.7 Android client with a controller for parked connectivity. A supervised helper keeps Android awake while the display stays dark and recovers the VPN when BYD kills ordinary app processes.
 
 ## Upstream baseline
 
-The base is [tailscale/tailscale-android](https://github.com/tailscale/tailscale-android), tag `1.106.5-t051131ddb-ga2299de8f`, commit `a2299de8ffa4e310137ef88754a1aeb389dbd6a1`. The repository contains the Kotlin Android application and the Go `libtailscale/` binding layer. The networking dependency is [tailscale/tailscale](https://github.com/tailscale/tailscale).
+The base is [tailscale/tailscale-android](https://github.com/tailscale/tailscale-android), tag `1.106.7-t6e0a772fa-gcadacfb78`, commit `cadacfb7853254c140c8d4f64d0b9876e0d5a24e`. The repository contains the Kotlin Android application and the Go `libtailscale/` binding layer. The networking dependency is [tailscale/tailscale](https://github.com/tailscale/tailscale).
 
 Tailscale's existing `IPNService` provides foreground operation, sticky restart, and Android Always-on VPN support. Its network callback selects the underlying internet connection and reacts to cellular/Wi-Fi changes.
 
